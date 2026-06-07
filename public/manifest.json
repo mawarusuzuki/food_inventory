@@ -1,0 +1,19 @@
+{
+  "name": "食材管理アプリ",
+  "short_name": "食材管理",
+  "description": "食材の在庫と賞味期限を管理するアプリ",
+  "lang": "ja",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f9fafb",
+  "theme_color": "#16a34a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

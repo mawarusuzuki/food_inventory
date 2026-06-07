@@ -1,0 +1,157 @@
+import { useState, useEffect, useCallback } from 'react'
+import { supabase } from '../lib/supabase'
+import { getCachedItems, setCacheItems } from '../lib/cache'
+import type { FoodItem, StockBatch, FoodItemWithStock } from '../types'
+
+export function useFoodItems() {
+  const [items, setItems] = useState<FoodItemWithStock[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const fetchItems = useCallback(async () => {
+    setError(null)
+    try {
+      const { data: foodItems, error: foodError } = await supabase
+        .from('food_items')
+        .select('*')
+        .order('created_at', { ascending: false })
+      if (foodError) throw new Error('食材リスト取得失敗（Supabase接続確認）')
+
+      const { data: batches, error: batchError } = await supabase
+        .from('stock_batches')
+        .select('*')
+        .gt('quantity', 0)
+      if (batchError) throw new Error('在庫バッチ取得失敗（Supabase接続確認）')
+
+      const merged: FoodItemWithStock[] = (foodItems as FoodItem[]).map((item) => {
+        const itemBatches = (batches as StockBatch[]).filter(
+          (b) => b.food_item_id === item.id
+        )
+        const total = itemBatches.reduce((sum, b) => sum + b.quantity, 0)
+        const expiries = itemBatches
+          .map((b) => b.expiry_date)
+          .filter((d): d is string => d !== null)
+          .sort()
+        return {
+          ...item,
+          batches: itemBatches,
+          total_quantity: total,
+          nearest_expiry: expiries[0] ?? null,
+        }
+      })
+
+      merged.sort((a, b) => {
+        if (!a.nearest_expiry && !b.nearest_expiry) return 0
+        if (!a.nearest_expiry) return 1
+        if (!b.nearest_expiry) return -1
+        return a.nearest_expiry.localeCompare(b.nearest_expiry)
+      })
+
+      setItems(merged)
+      setCacheItems(merged)
+    } catch (e) {
+      const cached = getCachedItems()
+      if (cached) {
+        setItems(cached)
+        setError('オフライン: キャッシュデータを表示中')
+      } else {
+        const message = e instanceof Error ? e.message : 'データ取得に失敗しました'
+        setError(message)
+      }
+      console.error(e)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const cached = getCachedItems()
+    if (cached) {
+      setItems(cached)
+      setLoading(false)
+    }
+    void fetchItems()
+  }, [fetchItems])
+
+  return { items, loading, error, refetch: fetchItems }
+}
+
+export async function saveFoodItem(
+  item: Omit<FoodItem, 'id' | 'created_at'>,
+  id?: string
+): Promise<FoodItem> {
+  if (id) {
+    const { data, error } = await supabase
+      .from('food_items')
+      .update(item)
+      .eq('id', id)
+      .select()
+      .single()
+    if (error) throw error
+    return data as FoodItem
+  } else {
+    const { data, error } = await supabase
+      .from('food_items')
+      .insert(item)
+      .select()
+      .single()
+    if (error) throw error
+    return data as FoodItem
+  }
+}
+
+export async function saveStockBatch(
+  batch: Omit<StockBatch, 'id'>,
+  id?: string
+): Promise<StockBatch> {
+  if (id) {
+    const { data, error } = await supabase
+      .from('stock_batches')
+      .update(batch)
+      .eq('id', id)
+      .select()
+      .single()
+    if (error) throw error
+    return data as StockBatch
+  } else {
+    const { data, error } = await supabase
+      .from('stock_batches')
+      .insert(batch)
+      .select()
+      .single()
+    if (error) throw error
+    return data as StockBatch
+  }
+}
+
+export async function consume(foodItemId: string, amount: number): Promise<void> {
+  const { data: batches, error } = await supabase
+    .from('stock_batches')
+    .select('*')
+    .eq('food_item_id', foodItemId)
+    .gt('quantity', 0)
+    .order('expiry_date', { ascending: true, nullsFirst: false })
+  if (error) throw error
+
+  let remaining = amount
+  for (const batch of batches as StockBatch[]) {
+    if (remaining <= 0) break
+    const deduct = Math.min(batch.quantity, remaining)
+    const { error: updateError } = await supabase
+      .from('stock_batches')
+      .update({ quantity: batch.quantity - deduct })
+      .eq('id', batch.id)
+    if (updateError) throw updateError
+    remaining -= deduct
+  }
+}
+
+export async function deleteFoodItem(id: string): Promise<void> {
+  const { error } = await supabase.from('food_items').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteBatch(id: string): Promise<void> {
+  const { error } = await supabase.from('stock_batches').delete().eq('id', id)
+  if (error) throw error
+}
