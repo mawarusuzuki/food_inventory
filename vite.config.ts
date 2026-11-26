@@ -8,7 +8,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'prompt',
+      // 新しい版を公開したら、開き直したときに自動で切り替える（古い画面が残り続けるのを防ぐ）
+      registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'manifest.json'],
       manifest: false,
       workbox: {
