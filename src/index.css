@@ -1,1 +1,40 @@
 @import "tailwindcss";
+
+/*
+ * スマホ向けの共通調整
+ * ここはレイヤー外に書いているため、Tailwind のクラス（text-sm など）より優先される
+ */
+
+/* iPhone の Safari は 16px 未満の入力欄をタップすると画面を拡大し、ボタンが画面外にはみ出して見えるため 16px にそろえる */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+/* 日付入力は端末ごとに最小幅を持っており、横に並べると枠からはみ出すため縮められるようにする */
+input[type="date"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: #fff;
+  text-align: left;
+}
+
+/* ダブルタップでの拡大を防ぎ、ボタンの反応を速くする */
+button {
+  touch-action: manipulation;
+}
+
+/* iPhone の画面下のバー（ホームインジケーター）と重ならないようにする */
+.safe-bottom {
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.fab-position {
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  right: calc(1.25rem + env(safe-area-inset-right));
+}

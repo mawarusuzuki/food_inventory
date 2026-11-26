@@ -15,15 +15,21 @@ function BatchRow({
   onDelete: () => void
 }) {
   return (
-    <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-sm">
-      <div className="flex-1">
+    <div className="flex items-center gap-2 bg-gray-50 rounded-lg pl-3 pr-1 py-1 text-sm">
+      <div className="flex-1 min-w-0 flex flex-wrap gap-x-2">
         <span className="font-medium">{batch.quantity} {unit}</span>
         {batch.expiry_date && (
-          <span className="text-gray-400 ml-2">期限 {batch.expiry_date}</span>
+          <span className="text-gray-400">期限 {batch.expiry_date}</span>
         )}
-        <span className="text-gray-400 ml-2">購入 {batch.purchased_at}</span>
+        <span className="text-gray-400">購入 {batch.purchased_at.slice(0, 10)}</span>
       </div>
-      <button onClick={onDelete} className="text-red-400 text-xs">削除</button>
+      <button
+        type="button"
+        onClick={onDelete}
+        className="shrink-0 min-h-11 px-3 text-red-500 text-sm"
+      >
+        削除
+      </button>
     </div>
   )
 }
@@ -148,7 +154,7 @@ export default function FoodForm({
           />
         </div>
         <div className="flex gap-2">
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <label className="block text-xs text-gray-500 mb-1">カテゴリ</label>
             <select
               className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
@@ -159,7 +165,7 @@ export default function FoodForm({
               {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
             </select>
           </div>
-          <div className="w-28">
+          <div className="w-24 shrink-0">
             <label className="block text-xs text-gray-500 mb-1">単位</label>
             <select
               className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
@@ -198,72 +204,91 @@ export default function FoodForm({
           </div>
         )}
 
+        {/* 狭い画面でもはみ出さないよう、入力欄は2列のグリッドに並べ、追加ボタンは独立した行にする */}
         <div className="space-y-2 pt-1">
           <p className="text-xs text-gray-400">{isNew ? '初回の在庫' : 'バッチを追加'}</p>
-          <div className="flex gap-2">
-            <input
-              type="number"
-              className="flex-1 border rounded-lg px-3 py-2 text-sm"
-              placeholder={`数量 (${unit})`}
-              value={batchQty}
-              onChange={(e) => setBatchQty(e.target.value)}
-            />
-            <div className="flex-1">
-              <label className="block text-xs text-gray-400 mb-1">賞味期限</label>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="col-span-2 min-w-0">
+              <label className="block text-xs text-gray-400 mb-1" htmlFor="batch-qty">
+                数量（{unit}）
+              </label>
               <input
+                id="batch-qty"
+                type="number"
+                inputMode="decimal"
+                className="w-full min-h-11 border rounded-lg px-3 py-2"
+                placeholder="例: 3"
+                value={batchQty}
+                onChange={(e) => setBatchQty(e.target.value)}
+              />
+            </div>
+            <div className="min-w-0">
+              <label className="block text-xs text-gray-400 mb-1" htmlFor="batch-expiry">
+                賞味期限
+              </label>
+              <input
+                id="batch-expiry"
                 type="date"
-                className="w-full border rounded-lg px-3 py-2 text-sm"
+                className="border rounded-lg px-3 py-2"
                 value={batchExpiry}
                 onChange={(e) => setBatchExpiry(e.target.value)}
               />
             </div>
-          </div>
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <label className="block text-xs text-gray-400 mb-1">購入日</label>
+            <div className="min-w-0">
+              <label className="block text-xs text-gray-400 mb-1" htmlFor="batch-date">
+                購入日
+              </label>
               <input
+                id="batch-date"
                 type="date"
-                className="w-full border rounded-lg px-3 py-2 text-sm"
+                className="border rounded-lg px-3 py-2"
                 value={batchDate}
                 onChange={(e) => setBatchDate(e.target.value)}
               />
             </div>
-            {!isNew && (
-              <button
-                className="border border-green-600 text-green-600 rounded-lg px-4 py-2 text-sm font-medium"
-                onClick={() => addBatch(initialData?.item.id || '')}
-              >
-                追加
-              </button>
-            )}
           </div>
+          {!isNew && (
+            <button
+              type="button"
+              className="w-full min-h-11 border border-green-600 text-green-600 rounded-lg px-4 py-2 text-sm font-medium"
+              onClick={() => addBatch(initialData?.item.id || '')}
+            >
+              この在庫を追加
+            </button>
+          )}
         </div>
       </section>
 
-      <div className="flex gap-2">
+      {/* 保存は1行まるごと、キャンセルと削除は下の行に並べる */}
+      <div className="space-y-2 safe-bottom">
         <button
-          className="flex-1 bg-green-600 text-white rounded-xl py-3 font-semibold disabled:opacity-50"
+          type="button"
+          className="w-full min-h-12 bg-green-600 text-white rounded-xl py-3 font-semibold disabled:opacity-50"
           onClick={handleSave}
           disabled={saving}
         >
           {saving ? '保存中…' : '保存する'}
         </button>
-        <button
-          className="flex-1 border border-gray-300 text-gray-600 rounded-xl py-3 font-semibold"
-          onClick={onCancel}
-          disabled={saving}
-        >
-          キャンセル
-        </button>
-        {onDelete && !isNew && (
+        <div className={`grid gap-2 ${onDelete && !isNew ? 'grid-cols-2' : 'grid-cols-1'}`}>
           <button
-            className="text-red-400 text-sm px-3 py-3 font-medium"
-            onClick={onDelete}
+            type="button"
+            className="min-h-12 border border-gray-300 text-gray-600 rounded-xl py-3 font-semibold"
+            onClick={onCancel}
             disabled={saving}
           >
-            削除
+            キャンセル
           </button>
-        )}
+          {onDelete && !isNew && (
+            <button
+              type="button"
+              className="min-h-12 border border-red-200 text-red-500 rounded-xl py-3 font-semibold"
+              onClick={onDelete}
+              disabled={saving}
+            >
+              削除
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

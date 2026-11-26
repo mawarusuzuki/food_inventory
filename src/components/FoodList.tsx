@@ -42,24 +42,25 @@ export default function FoodList({ items, onConsume, onEdit }: FoodListProps) {
         >
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="font-medium">{item.name}</h2>
+              <h2 className="font-medium break-all">{item.name}</h2>
               {item.category && (
                 <span className="text-xs text-gray-400 bg-gray-100 rounded px-1">
                   {item.category}
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2 mt-0.5">
+            <div className="flex items-center gap-x-2 gap-y-1 mt-0.5 flex-wrap">
               <span className="text-sm text-gray-600">
                 合計 {item.total_quantity} {item.unit}
               </span>
               <ExpiryBadge date={item.nearest_expiry} />
             </div>
           </div>
+          {/* 指で押しやすいよう、ボタンは高さ44px以上にする */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              className="text-green-600 border border-green-600 rounded-lg px-3 py-1 text-sm font-medium disabled:opacity-40"
+              className="min-h-11 min-w-14 text-green-600 border border-green-600 rounded-lg px-3 text-sm font-medium disabled:opacity-40"
               onClick={() => onConsume(item)}
               disabled={item.total_quantity <= 0}
             >
@@ -67,7 +68,7 @@ export default function FoodList({ items, onConsume, onEdit }: FoodListProps) {
             </button>
             <button
               type="button"
-              className="text-gray-500 border rounded-lg px-2 py-1 text-sm"
+              className="min-h-11 min-w-14 text-gray-500 border rounded-lg px-3 text-sm"
               onClick={() => onEdit(item.id)}
             >
               編集

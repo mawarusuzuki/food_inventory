@@ -54,7 +54,7 @@ function ConsumeDialog({ item, onClose, onDone }: ConsumeDialogProps) {
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-t-2xl w-full max-w-lg p-6"
+        className="bg-white rounded-t-2xl w-full max-w-lg px-5 pt-5 safe-bottom"
         role="dialog"
         aria-modal="true"
         aria-labelledby="consume-title"
@@ -71,7 +71,7 @@ function ConsumeDialog({ item, onClose, onDone }: ConsumeDialogProps) {
             <button
               key={quantity}
               type="button"
-              className="flex-1 border rounded-lg py-2 text-sm"
+              className="flex-1 min-h-11 border rounded-lg text-base"
               onClick={() => setAmount(String(quantity))}
             >
               -{quantity}
@@ -84,9 +84,10 @@ function ConsumeDialog({ item, onClose, onDone }: ConsumeDialogProps) {
         <input
           id="consume-amount"
           type="number"
+          inputMode="decimal"
           min="0"
           step="any"
-          className="w-full border rounded-lg px-3 py-2 text-sm mb-1"
+          className="w-full min-h-11 border rounded-lg px-3 py-2 mb-1"
           placeholder={`数量 (${item.unit})`}
           value={amount}
           onChange={(event) => {
@@ -96,12 +97,12 @@ function ConsumeDialog({ item, onClose, onDone }: ConsumeDialogProps) {
         />
         {error && <p className="text-red-500 text-xs mb-2">{error}</p>}
         <div className="grid grid-cols-2 gap-2 mt-3">
-          <button type="button" className="border rounded-lg py-3" onClick={onClose}>
+          <button type="button" className="min-h-12 border rounded-lg py-3" onClick={onClose}>
             キャンセル
           </button>
           <button
             type="button"
-            className="bg-green-600 text-white rounded-lg py-3 font-semibold disabled:opacity-50"
+            className="min-h-12 bg-green-600 text-white rounded-lg py-3 font-semibold disabled:opacity-50"
             onClick={handleSubmit}
             disabled={saving}
           >
@@ -142,14 +143,19 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="bg-green-600 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-10">
+      <header className="bg-green-600 text-white pl-4 pr-1 py-1 flex items-center justify-between sticky top-0 z-10">
         <h1 className="text-lg font-bold">食材管理</h1>
-        <button type="button" onClick={() => navigate('/settings')} className="text-white/90 text-sm">
+        <button
+          type="button"
+          onClick={() => navigate('/settings')}
+          className="min-h-11 px-3 text-white/90 text-sm"
+        >
           設定
         </button>
       </header>
 
-      <main className="max-w-lg mx-auto px-4 py-4 space-y-4">
+      {/* 下側は右下の「+」ボタンに最後の食材が隠れないよう余白を空ける */}
+      <main className="max-w-lg mx-auto px-4 pt-4 pb-28 space-y-4">
         <SearchForm value={search} onChange={setSearch} />
 
         {urgentItems.length > 0 && (
@@ -195,7 +201,7 @@ export default function Home() {
       <button
         type="button"
         aria-label="食材を追加"
-        className="fixed bottom-6 right-6 bg-green-600 text-white rounded-full w-14 h-14 text-3xl shadow-lg flex items-center justify-center"
+        className="fixed fab-position bg-green-600 text-white rounded-full w-14 h-14 text-3xl shadow-lg flex items-center justify-center"
         onClick={() => navigate('/item/new')}
       >
         +

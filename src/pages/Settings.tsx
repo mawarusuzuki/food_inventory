@@ -60,18 +60,18 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-b bg-white px-4 py-3">
+      <header className="sticky top-0 z-10 flex items-center gap-1 border-b bg-white px-1 py-1">
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="font-medium text-green-600"
+          className="min-h-11 px-3 font-medium text-green-600"
         >
           ← 戻る
         </button>
         <h1 className="text-base font-semibold">設定</h1>
       </header>
 
-      <main className="mx-auto max-w-lg space-y-4 px-4 py-4">
+      <main className="mx-auto max-w-lg space-y-4 px-4 pt-4 safe-bottom">
         <section className="space-y-3 rounded-xl border bg-white p-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-gray-500">Supabase 接続</h2>
@@ -118,7 +118,7 @@ export default function Settings() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                className="w-8 h-8 border rounded-lg text-lg disabled:opacity-50"
+                className="w-11 h-11 border rounded-lg text-lg disabled:opacity-50"
                 onClick={() => handleWarnDaysChange(warnDays - 1)}
               >
                 −
@@ -126,7 +126,7 @@ export default function Settings() {
               <span className="w-6 text-center font-medium">{warnDays}</span>
               <button
                 type="button"
-                className="w-8 h-8 border rounded-lg text-lg"
+                className="w-11 h-11 border rounded-lg text-lg"
                 onClick={() => handleWarnDaysChange(warnDays + 1)}
               >
                 +

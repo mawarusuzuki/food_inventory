@@ -80,8 +80,8 @@ export default function Edit() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
-        <button onClick={handleCancel} className="text-green-600 font-medium">← 戻る</button>
+      <header className="bg-white border-b px-1 py-1 flex items-center gap-1 sticky top-0 z-10">
+        <button type="button" onClick={handleCancel} className="min-h-11 px-3 text-green-600 font-medium">← 戻る</button>
         <h1 className="flex-1 text-base font-semibold">食材を編集</h1>
       </header>
 
