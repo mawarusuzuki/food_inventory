@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useNetworkStatus } from '../hooks/useNetworkStatus'
 import { supabase } from '../lib/supabase'
+import { clearCache } from '../lib/cache'
 
 type ConnectionStatus = 'checking' | 'ok' | 'error'
 
@@ -26,6 +27,21 @@ export default function Settings() {
     const newValue = !showZero
     setShowZero(newValue)
     localStorage.setItem('showZero', String(newValue))
+  }
+
+  const [email, setEmail] = useState<string | null>(null)
+
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => {
+      setEmail(data.session?.user.email ?? null)
+    })
+  }, [])
+
+  const handleLogout = async () => {
+    if (!window.confirm('ログアウトしますか？')) return
+    clearCache()
+    await supabase.auth.signOut()
+    navigate('/')
   }
 
   const checkConnection = async () => {
@@ -169,7 +185,19 @@ export default function Settings() {
           </p>
         </section>
 
-        <p className="text-center text-xs text-gray-300">食材管理アプリ v1.0</p>
+        <section className="space-y-3 rounded-xl border bg-white p-4">
+          <h2 className="text-sm font-semibold text-gray-500">アカウント</h2>
+          <p className="break-all text-sm text-gray-600">{email ?? '—'} でログイン中</p>
+          <button
+            type="button"
+            className="min-h-11 w-full rounded-lg border border-red-300 font-medium text-red-600"
+            onClick={() => void handleLogout()}
+          >
+            ログアウト
+          </button>
+        </section>
+
+        <p className="text-center text-xs text-gray-300">食材管理アプリ v1.1</p>
       </main>
     </div>
   )

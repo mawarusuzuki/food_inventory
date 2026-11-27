@@ -19,12 +19,22 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        # ログイン必須化後は食材テーブルを読めないため、keepalive 関数を呼ぶ。
+        # 関数がまだ無い場合（SQL 未実行）は従来どおりテーブルを読む
         run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' \
-            "$SUPABASE_URL/rest/v1/food_items?select=id&limit=1" \
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            "$SUPABASE_URL/rest/v1/rpc/keepalive" \
             -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
-          echo "HTTP $code"
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" -d '{}')
+          echo "rpc/keepalive HTTP $code"
+          if [ "$code" != "200" ]; then
+            code=$(curl -s -o /dev/null -w '%{http_code}' \
+              "$SUPABASE_URL/rest/v1/food_items?select=id&limit=1" \
+              -H "apikey: $SUPABASE_ANON_KEY" \
+              -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+            echo "food_items HTTP $code"
+          fi
           if [ "$code" != "200" ]; then
             echo "::error::Supabase への接続に失敗しました（HTTP $code）。プロジェクトが停止していないか確認してください。"
             exit 1

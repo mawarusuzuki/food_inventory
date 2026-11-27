@@ -5,6 +5,8 @@ import Home from './pages/Home'
 import Register from './pages/Register'
 import Edit from './pages/Edit'
 import Settings from './pages/Settings'
+import Login from './pages/Login'
+import { useSession } from './hooks/useSession'
 
 function UpdatePrompt() {
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
@@ -33,6 +35,23 @@ function OfflineIndicator() {
 }
 
 export default function App() {
+  const session = useSession()
+
+  // ログイン状態の確認中は何も出さない（一瞬ログイン画面が見えるのを防ぐ）
+  if (session === undefined) {
+    return <div className="min-h-screen bg-gray-50" />
+  }
+
+  if (session === null) {
+    return (
+      <>
+        <OfflineIndicator />
+        <UpdatePrompt />
+        <Login />
+      </>
+    )
+  }
+
   return (
     <BrowserRouter>
       <OfflineIndicator />
