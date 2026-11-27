@@ -4,12 +4,12 @@ import { getCachedItems, setCacheItems } from '../lib/cache'
 import type { FoodItem, StockBatch, FoodItemWithStock } from '../types'
 
 export function useFoodItems() {
-  const [items, setItems] = useState<FoodItemWithStock[]>([])
-  const [loading, setLoading] = useState(true)
+  // キャッシュがあれば最初からそれを表示し、裏で最新データを取りに行く
+  const [items, setItems] = useState<FoodItemWithStock[]>(() => getCachedItems() ?? [])
+  const [loading, setLoading] = useState(() => getCachedItems() === null)
   const [error, setError] = useState<string | null>(null)
 
   const fetchItems = useCallback(async () => {
-    setError(null)
     try {
       const { data: foodItems, error: foodError } = await supabase
         .from('food_items')
@@ -48,6 +48,7 @@ export function useFoodItems() {
       })
 
       setItems(merged)
+      setError(null)
       setCacheItems(merged)
     } catch (e) {
       const cached = getCachedItems()
@@ -65,11 +66,6 @@ export function useFoodItems() {
   }, [])
 
   useEffect(() => {
-    const cached = getCachedItems()
-    if (cached) {
-      setItems(cached)
-      setLoading(false)
-    }
     void fetchItems()
   }, [fetchItems])
 

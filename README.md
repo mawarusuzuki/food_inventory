@@ -1,73 +1,48 @@
-# React + TypeScript + Vite
+# 食材管理アプリ
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+冷蔵庫・食品庫の在庫と賞味期限を管理するスマホ向け Web アプリ（PWA）。
 
-Currently, two official plugins are available:
+- 本番: https://food-inventory-bay.vercel.app （iPhone は Safari で開いて「ホーム画面に追加」）
+- 構成: React + Vite + Tailwind CSS v4 / Supabase（データ・ログイン）/ Vercel（公開）
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 主な機能
 
-## React Compiler
+- 食材ごとに在庫を「購入日・賞味期限・数量」のまとまり（バッチ）で管理
+- 賞味期限が近い順に並べて、期限間近をハイライト（日数は設定で変更）
+- 使った量を入力すると、期限の近いバッチから自動で減らす
+- オフライン時は直近のデータ（5分以内のキャッシュ）を表示
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## ログイン
 
-## Expanding the ESLint configuration
+- メールアドレス＋パスワード。端末ごとに最初の1回だけ（セッションは自動更新）
+- 新規登録はオフ。アカウントの追加は Supabase 管理画面の Authentication → Users → Add user（Auto Confirm User にチェック）
+- データはログイン済みユーザー全員で共有（家族で同じ在庫を見る想定）
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## 公開の流れ
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+`main` に push すると Vercel が自動で本番に反映する。
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## データベース
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+`supabase/migrations/` の SQL を番号順に、Supabase の SQL Editor で実行して作成した。
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+| ファイル | 内容 |
+|---|---|
+| `20260606000001_create_food_items_table.sql` | 食材テーブル |
+| `20260606000002_create_stock_batches_table.sql` | 在庫バッチテーブル |
+| `20260607000003_add_phase1_anon_policies.sql` | 初期のアクセス許可（ログインなし時代。000005 で置き換え済み） |
+| `20260607000004_repair_updated_at_columns.sql` | 更新日時の列を修復 |
+| `20261127000005_require_login.sql` | ログイン必須化・keepalive 関数の追加 |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## 自動停止の防止
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Supabase 無料プランは一定期間アクセスがないと停止するため、GitHub Actions（`.github/workflows/supabase-keepalive.yml`）が3日おきに `keepalive` 関数を呼ぶ。
+必要な Secrets: `SUPABASE_URL` / `SUPABASE_ANON_KEY`
+
+## 手元で動かす
+
+```bash
+cp .env.example .env.local   # VITE_SUPABASE_URL と VITE_SUPABASE_ANON_KEY を設定
+npm ci
+npm run dev
 ```
