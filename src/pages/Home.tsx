@@ -12,6 +12,16 @@ function daysUntil(date: string): number {
   return Math.round((target.getTime() - today.getTime()) / 86400000)
 }
 
+// 重さ・容量で量る単位かどうか
+function isMeasured(unit: string): boolean {
+  return unit === 'g' || unit === 'ml'
+}
+
+// 消費ダイアログのワンタップ候補。g・ml は料理で使う量、それ以外は個数に合わせる
+function quickAmounts(unit: string): number[] {
+  return isMeasured(unit) ? [50, 100, 200] : [1, 2, 5]
+}
+
 type ConsumeDialogProps = {
   item: FoodItemWithStock
   onClose: () => void
@@ -22,6 +32,11 @@ function ConsumeDialog({ item, onClose, onDone }: ConsumeDialogProps) {
   const [amount, setAmount] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  const selectAmount = (quantity: number) => {
+    setAmount(String(quantity))
+    setError('')
+  }
 
   const handleSubmit = async () => {
     const quantity = Number(amount)
@@ -67,16 +82,25 @@ function ConsumeDialog({ item, onClose, onDone }: ConsumeDialogProps) {
           現在 {item.total_quantity} {item.unit}
         </p>
         <div className="flex gap-2 mb-2">
-          {[1, 2, 5].map((quantity) => (
+          {quickAmounts(item.unit).map((quantity) => (
             <button
               key={quantity}
               type="button"
               className="flex-1 min-h-11 border rounded-lg text-base"
-              onClick={() => setAmount(String(quantity))}
+              onClick={() => selectAmount(quantity)}
             >
               -{quantity}
             </button>
           ))}
+          {isMeasured(item.unit) && (
+            <button
+              type="button"
+              className="flex-1 min-h-11 border rounded-lg text-base"
+              onClick={() => selectAmount(item.total_quantity)}
+            >
+              全部
+            </button>
+          )}
         </div>
         <label className="sr-only" htmlFor="consume-amount">
           消費数量
