@@ -138,6 +138,21 @@ export async function saveStockBatch(
   }
 }
 
+// 賞味期限だけを更新する（数量など他の項目は上書きしない）。null は「期限なし」
+export async function updateBatchExpiry(
+  id: string,
+  expiryDate: string | null
+): Promise<StockBatch> {
+  const { data, error } = await supabase
+    .from('stock_batches')
+    .update({ expiry_date: expiryDate })
+    .eq('id', id)
+    .select()
+    .single()
+  if (error) throw error
+  return data as StockBatch
+}
+
 export async function consume(foodItemId: string, amount: number): Promise<void> {
   const { data: batches, error } = await supabase
     .from('stock_batches')

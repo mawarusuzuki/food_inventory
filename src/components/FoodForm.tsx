@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FoodItem, StockBatch } from '../types'
-import { saveFoodItem, saveStockBatch, deleteBatch } from '../hooks/useFoodItems'
+import { saveFoodItem, saveStockBatch, updateBatchExpiry, deleteBatch } from '../hooks/useFoodItems'
 
 const CATEGORIES = ['野菜', '肉・魚', '乳製品', '調味料', '冷凍', 'その他']
 const UNITS = ['g', 'ml', '個', '本', '袋', '枚', '缶']
@@ -8,28 +8,94 @@ const UNITS = ['g', 'ml', '個', '本', '袋', '枚', '缶']
 function BatchRow({
   batch,
   unit,
+  draftExpiry,
+  saving,
+  onEdit,
+  onChangeExpiry,
+  onSaveExpiry,
+  onCancelEdit,
   onDelete,
 }: {
   batch: StockBatch
   unit: string
+  draftExpiry: string | null // 期限を編集中のときの入力値。null は編集していない状態
+  saving: boolean
+  onEdit: () => void
+  onChangeExpiry: (value: string) => void
+  onSaveExpiry: () => void
+  onCancelEdit: () => void
   onDelete: () => void
 }) {
   return (
-    <div className="flex items-center gap-2 bg-gray-50 rounded-lg pl-3 pr-1 py-1 text-sm">
-      <div className="flex-1 min-w-0 flex flex-wrap gap-x-2">
-        <span className="font-medium">{batch.quantity} {unit}</span>
-        {batch.expiry_date && (
-          <span className="text-gray-400">期限 {batch.expiry_date}</span>
+    <div className="bg-gray-50 rounded-lg pl-3 pr-1 py-1 text-sm">
+      <div className="flex items-center">
+        <div className="flex-1 min-w-0 flex flex-wrap gap-x-2">
+          <span className="font-medium">{batch.quantity} {unit}</span>
+          <span className="text-gray-400">
+            {batch.expiry_date ? `期限 ${batch.expiry_date}` : '期限なし'}
+          </span>
+          <span className="text-gray-400">購入 {batch.purchased_at.slice(0, 10)}</span>
+        </div>
+        {draftExpiry === null && (
+          <button
+            type="button"
+            onClick={onEdit}
+            disabled={saving}
+            className="shrink-0 min-h-11 px-2 text-green-600 text-sm disabled:opacity-50"
+          >
+            期限変更
+          </button>
         )}
-        <span className="text-gray-400">購入 {batch.purchased_at.slice(0, 10)}</span>
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={saving}
+          className="shrink-0 min-h-11 px-2 text-red-500 text-sm disabled:opacity-50"
+        >
+          削除
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={onDelete}
-        className="shrink-0 min-h-11 px-3 text-red-500 text-sm"
-      >
-        削除
-      </button>
+
+      {draftExpiry !== null && (
+        <div className="space-y-2 pt-1 pb-2 pr-2">
+          <label className="block text-xs text-gray-500" htmlFor={`expiry-${batch.id}`}>
+            新しい賞味期限（空にすると期限なし）
+          </label>
+          <input
+            id={`expiry-${batch.id}`}
+            type="date"
+            className="border rounded-lg px-3 py-2"
+            value={draftExpiry}
+            onChange={(e) => onChangeExpiry(e.target.value)}
+          />
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={onCancelEdit}
+              disabled={saving}
+              className="min-h-11 border border-gray-300 text-gray-600 rounded-lg disabled:opacity-50"
+            >
+              やめる
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeExpiry('')}
+              disabled={saving}
+              className="min-h-11 border border-gray-300 text-gray-600 rounded-lg disabled:opacity-50"
+            >
+              空にする
+            </button>
+            <button
+              type="button"
+              onClick={onSaveExpiry}
+              disabled={saving}
+              className="min-h-11 bg-green-600 text-white rounded-lg font-medium disabled:opacity-50"
+            >
+              変更する
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -57,6 +123,9 @@ export default function FoodForm({
   const [unit, setUnit] = useState(initialData?.item.unit ?? 'g')
   const [memo, setMemo] = useState(initialData?.item.memo ?? '')
   const [batches, setBatches] = useState<StockBatch[]>(initialData?.batches ?? [])
+
+  // 期限を編集中のバッチ（同時に編集できるのは1つ）
+  const [editing, setEditing] = useState<{ id: string; expiry: string } | null>(null)
 
   const [batchQty, setBatchQty] = useState('')
   const [batchExpiry, setBatchExpiry] = useState('')
@@ -91,11 +160,31 @@ export default function FoodForm({
     }
   }
 
+  const commitExpiry = async () => {
+    if (!editing) return
+    const updated = await updateBatchExpiry(editing.id, editing.expiry || null)
+    setBatches((prev) => prev.map((b) => (b.id === updated.id ? updated : b)))
+    setEditing(null)
+  }
+
+  const handleSaveExpiry = async () => {
+    setSaving(true)
+    setError('')
+    try {
+      await commitExpiry()
+    } catch {
+      setError('期限の変更に失敗しました')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const handleDeleteBatch = async (batchId: string) => {
     if (!confirm('このバッチを削除しますか？')) return
     try {
       await deleteBatch(batchId)
       setBatches((prev) => prev.filter((b) => b.id !== batchId))
+      setEditing((prev) => (prev?.id === batchId ? null : prev))
     } catch {
       setError('バッチの削除に失敗しました')
     }
@@ -109,6 +198,8 @@ export default function FoodForm({
     setSaving(true)
     setError('')
     try {
+      // 「変更する」を押さずに保存した場合も、入力中の期限を反映する
+      await commitExpiry()
       const saved = await saveFoodItem(
         { name: name.trim(), category: category || null, unit, memo: memo || null },
         isNew ? undefined : initialData?.item.id
@@ -198,6 +289,12 @@ export default function FoodForm({
                 key={b.id}
                 batch={b}
                 unit={unit}
+                draftExpiry={editing?.id === b.id ? editing.expiry : null}
+                saving={saving}
+                onEdit={() => setEditing({ id: b.id, expiry: b.expiry_date ?? '' })}
+                onChangeExpiry={(expiry) => setEditing({ id: b.id, expiry })}
+                onSaveExpiry={() => void handleSaveExpiry()}
+                onCancelEdit={() => setEditing(null)}
                 onDelete={() => handleDeleteBatch(b.id)}
               />
             ))}
